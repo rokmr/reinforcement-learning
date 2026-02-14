@@ -127,6 +127,15 @@ class ReplayBuffer():
         ## (i.e., not different indices from each array)
         ## HINT 3: look at the sample_recent_data function below
         ## Note that rews, next_obs, and terminals are not used for BC
+        random_indices = np.random.permutation(self.obs.shape[0])[:batch_size]
+        obs, acs, rews, next_obs, terminals = (
+            self.obs[random_indices],
+            self.acs[random_indices],
+            self.rews[random_indices],
+            self.next_obs[random_indices],
+            self.terminals[random_indices],
+        )
+        return obs, acs, rews, next_obs, terminals
 
         raise NotImplementedError
     

@@ -152,6 +152,7 @@ class BCTrainer:
                 collect_policy
             )  # HW1: implement this function below
             paths, envsteps_this_batch, train_video_paths = training_returns
+            print(f"Collected {envsteps_this_batch} steps in this batch.")
             self.total_envsteps += envsteps_this_batch
 
             # Relabel the collected observations with actions from a provided expert policy
@@ -205,8 +206,19 @@ class BCTrainer:
         # HINT3: To collect data, you might want to use pre-existing sample_trajectories code from utils
         # HINT4: You want each of these collected rollouts to be of length self.params['ep_len']
 
-        print("\nCollecting data to be used for training...")
-        paths, envsteps_this_batch = TODO
+        # print("\nCollecting data to be used for training...")
+        # paths, envsteps_this_batch = pickle.load(open(load_initial_expertdata, 'rb'))
+        # print(envsteps_this_batch)
+        # print("\nCollected data to be used for training...\n\n\n")
+        
+        
+        # paths, envsteps_this_batch = pickle.load(open(load_initial_expertdata, 'rb')) if itr == 0 else utils.sample_trajectories(
+        #     self.env, collect_policy, self.params['batch_size'], self.params['ep_len']
+        # ) # TODO
+        
+        paths, envsteps_this_batch = utils.sample_trajectories(
+            self.env, collect_policy, self.params['batch_size'], self.params['ep_len']
+        )
 
         # collect more rollouts with the same policy, to be saved as videos in tensorboard
         # note: here, we collect MAX_NVIDEO rollouts, each of length MAX_VIDEO_LEN
@@ -230,12 +242,12 @@ class BCTrainer:
             # TODO sample some data from the data buffer
             # HINT1: use the agent's sample function
             # HINT2: how much data = self.params['train_batch_size']
-            ob_batch, ac_batch, re_batch, next_ob_batch, terminal_batch = TODO
+            ob_batch, ac_batch, re_batch, next_ob_batch, terminal_batch = self.agent.sample(self.params['train_batch_size'])  # TODO
 
             # TODO use the sampled data to train an agent
             # HINT: use the agent's train function
             # HINT: keep the agent's training log for debugging
-            train_log = TODO
+            train_log = self.agent.train(ob_batch, ac_batch)  # TODO
             all_logs.append(train_log)
         return all_logs
 

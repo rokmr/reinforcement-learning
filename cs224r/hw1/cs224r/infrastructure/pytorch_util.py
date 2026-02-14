@@ -56,6 +56,13 @@ def build_mlp(
 
     # TODO: return a MLP. This should be an instance of nn.Module
     # Note: nn.Sequential is an instance of nn.Module.
+    layers = []
+    for i in range(n_layers):
+        layers.append(nn.Linear(input_size if i == 0 else size, size))
+        layers.append(activation)
+    layers.append(nn.Linear(size if n_layers > 0 else input_size, output_size))
+    layers.append(output_activation)
+    return nn.Sequential(*layers)
     
     raise NotImplementedError
 

@@ -105,6 +105,10 @@ class MLPPolicySL(BasePolicy, nn.Module, metaclass=abc.ABCMeta):
             observation = obs[None]
 
         # TODO return the action that the policy prescribes
+        action = self.forward(ptu.from_numpy(observation.astype(np.float32)))
+        
+        return action.detach().cpu().numpy()
+        
         raise NotImplementedError
 
     def forward(self, observation: torch.FloatTensor) -> Any:
@@ -121,6 +125,12 @@ class MLPPolicySL(BasePolicy, nn.Module, metaclass=abc.ABCMeta):
         # return more flexible objects, such as a
         # `torch.distributions.Distribution` object. It's up to you!
         
+        mean = self.mean_net(observation)
+        std = self.logstd.exp().expand_as(mean) # sigma =  exp (log_sigma)
+        action_distribution = distributions.Normal(mean, std)
+        action = action_distribution.rsample() # rsample() uses the reparameterization trick to allow gradients to flow through the sampling process
+        return action
+        
         raise NotImplementedError
 
     def update(self, observations, actions):
@@ -134,7 +144,11 @@ class MLPPolicySL(BasePolicy, nn.Module, metaclass=abc.ABCMeta):
         """
         # TODO: update the policy and return the loss. Recall that to update the policy
         # you need to backpropagate the gradient and step the optimizer.
-        loss = TODO
+        action_pred = self.forward(ptu.from_numpy(observations.astype(np.float32)))
+        loss = F.mse_loss(action_pred, ptu.from_numpy(actions.astype(np.float32)))
+        self.optimizer.zero_grad()
+        loss.backward()
+        self.optimizer.step()
 
         return {
             'Training Loss': ptu.to_numpy(loss),
