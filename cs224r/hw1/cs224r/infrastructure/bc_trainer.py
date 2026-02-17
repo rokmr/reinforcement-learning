@@ -206,19 +206,18 @@ class BCTrainer:
         # HINT3: To collect data, you might want to use pre-existing sample_trajectories code from utils
         # HINT4: You want each of these collected rollouts to be of length self.params['ep_len']
 
-        # print("\nCollecting data to be used for training...")
-        # paths, envsteps_this_batch = pickle.load(open(load_initial_expertdata, 'rb'))
-        # print(envsteps_this_batch)
-        # print("\nCollected data to be used for training...\n\n\n")
-        
-        
-        # paths, envsteps_this_batch = pickle.load(open(load_initial_expertdata, 'rb')) if itr == 0 else utils.sample_trajectories(
-        #     self.env, collect_policy, self.params['batch_size'], self.params['ep_len']
-        # ) # TODO
-        
-        paths, envsteps_this_batch = utils.sample_trajectories(
-            self.env, collect_policy, self.params['batch_size'], self.params['ep_len']
-        )
+        if itr == 0 and load_initial_expertdata is not None:
+            print('\nLoading expert data from {}'.format(load_initial_expertdata))
+            paths = pickle.load(open(load_initial_expertdata, 'rb')) 
+            
+            envsteps_this_batch = 0
+            for path in paths:
+                envsteps_this_batch += len(path['reward'])
+        else:
+            print('\nCollecting data to be used for training...')
+            paths, envsteps_this_batch = utils.sample_trajectories(
+                self.env, collect_policy, self.params['batch_size'], self.params['ep_len']
+            )
 
         # collect more rollouts with the same policy, to be saved as videos in tensorboard
         # note: here, we collect MAX_NVIDEO rollouts, each of length MAX_VIDEO_LEN
@@ -264,8 +263,12 @@ class BCTrainer:
         # TODO relabel collected obsevations (from our policy) with labels from an expert policy
         # HINT: query the policy (using the get_action function) with paths[i]["observation"]
         # and replace paths[i]["action"] with these expert labels
+        for path in paths:
+            obs = path['observation']
+            expert_actions = expert_policy.get_action(obs)
+            path['action'] = expert_actions
 
-        raise NotImplementedError
+        return paths
 
     ####################################
     ####################################
